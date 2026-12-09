@@ -1,46 +1,50 @@
-name: iOS Cloud Compilation
+name: iOS Auto Release
 
-# Скрипт будет запускаться автоматически каждый раз, когда вы делаете 'git push' в ветку main
 on:
   push:
     branches: [ main ]
 
 jobs:
-  compile-for-iphone:
-    # Указываем GitHub, что нам нужен виртуальный компьютер на базе macOS
+  build-and-release:
     runs-on: macos-latest
 
     steps:
-      # 1. Скачиваем ваш код из репозитория на виртуальный Mac
-      - name: Checkout repository code
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. Устанавливаем Java (она необходима для внутренних инструментов сборки)
-      - name: Set up Java Environment
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '17'
 
-      # 3. Устанавливаем Flutter на облачный Mac
-      - name: Install Flutter Framework
+      - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
 
-      # 4. Скачиваем все библиотеки и зависимости вашего проекта
-      - name: Get project dependencies
+      - name: Get dependencies
         run: flutter pub get
 
-      # 5. Самый главный шаг: компиляция проекта под iOS
-      # Флаг --no-codesign критически важен: он позволяет скомпилировать код 
-      # без покупки платного сертификата разработчика Apple за $99/год.
-      - name: Compile iOS Application
+      - name: Build iOS (No Codesign)
         run: flutter build ios --release --no-codesign
 
-      # 6. Упаковываем скомпилированное приложение в zip-архив, чтобы его можно было скачать
-      - name: Upload Finished App to GitHub Files
-        uses: actions/upload-artifact@v4
+      # 1. Сразу на сервере Apple правильно упаковываем приложение в .ipa
+      - name: Package into IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r iphone_carting.ipa Payload/
+
+      # 2. Автоматически публикуем готовый .ipa в раздел Releases
+      # Постоянный тег 'latest' гарантирует, что ссылка на скачивание НИКОГДА не изменится
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: iphone-app-bundle
-          path: build/ios/iphoneos/Runner.app
+          tag_name: latest
+          name: Latest iOS Build
+          files: iphone_carting.ipa
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

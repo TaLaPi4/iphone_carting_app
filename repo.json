@@ -1,0 +1,16 @@
+{
+  "name": "My Carting App Repo",
+  "identifier": "com.talapi4.carting.repo",
+  "apps": [
+    {
+      "name": "Carting App",
+      "bundleIdentifier": "com.example.myApp",
+      "developerName": "TaLaPi4",
+      "version": "1.0.0",
+      "versionDate": "2026-12-09",
+      "downloadURL": "https://github.com",
+      "localizedDescription": "Приложение для картинга"
+    }
+  ]
+}
+
